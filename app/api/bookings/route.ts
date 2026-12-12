@@ -46,19 +46,19 @@ export async function POST(request: Request) {
 
   if (findError || !restaurant) return NextResponse.json({ error: "Restaurant not found" }, { status: 404 });
 
-  const { data: inserted, error } = await supabase
-    .from("bookings")
-    .insert({
-      restaurant_id: restaurant.id,
-      name,
-      phone,
-      party_size: party,
-      booking_date: date,
-      booking_time: time,
-      notes: notes || null,
-    })
-    .select("id, created_at")
-    .single();
+  // The id is made here: asking PostgREST to return the row would need a SELECT
+  // policy that anonymous guests must not have.
+  const bookingId = crypto.randomUUID();
+  const { error } = await supabase.from("bookings").insert({
+    id: bookingId,
+    restaurant_id: restaurant.id,
+    name,
+    phone,
+    party_size: party,
+    booking_date: date,
+    booking_time: time,
+    notes: notes || null,
+  });
 
   if (error) {
     console.error("booking insert failed", error.message);
@@ -68,7 +68,7 @@ export async function POST(request: Request) {
   // Best effort, never blocks the guest.
   await notifyOwner({
     restaurantName: restaurant.name,
-    bookingId: inserted.id,
+    bookingId,
     name,
     phone,
     party,
@@ -77,5 +77,5 @@ export async function POST(request: Request) {
     notes,
   }).catch((e) => console.error("notify failed", e?.message ?? e));
 
-  return NextResponse.json({ ok: true, id: inserted.id });
+  return NextResponse.json({ ok: true, id: bookingId });
 }
