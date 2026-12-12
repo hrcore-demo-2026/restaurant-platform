@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { setBookingStatus } from "@/app/admin/actions";
-import type { Booking } from "@/lib/types";
+import { prettyDate, type Booking } from "@/lib/types";
 
 function beep() {
   try {
@@ -43,7 +43,7 @@ export default function BookingsLive({ restaurantId, initial, whatsapp }: { rest
           setFlash(`${row.name} · ${row.party_size} people · ${row.booking_time}`);
           beep();
           if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-            new Notification("New table request", { body: `${row.name} · ${row.party_size} people · ${row.booking_date} ${row.booking_time}` });
+            new Notification("New table request", { body: `${row.name} · ${row.party_size} people · ${prettyDate(row.booking_date)} ${row.booking_time}` });
           }
           setTimeout(() => setFlash(null), 9000);
         }
@@ -95,7 +95,7 @@ export default function BookingsLive({ restaurantId, initial, whatsapp }: { rest
                 <span className="who">{b.name}</span>
                 <span className={`tag ${b.status}`}>{b.status}</span>
               </div>
-              <div className="meta">{b.party_size} people · {b.booking_date} · {b.booking_time}</div>
+              <div className="meta">{b.party_size} people · {prettyDate(b.booking_date)} · {b.booking_time}</div>
               <div className="meta"><a href={`tel:${digits}`}>{b.phone}</a></div>
               {b.notes ? <div className="meta">“{b.notes}”</div> : null}
               <div className="row-actions">

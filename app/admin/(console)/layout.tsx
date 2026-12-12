@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getOwnerContext } from "@/lib/admin";
+import Icon from "@/components/Icon";
 
 export const dynamic = "force-dynamic";
 
@@ -20,10 +21,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         ) : null}
       </header>
       <nav className="admin-nav">
-        <Link href="/admin"><span className="ico" aria-hidden>📋</span>Bookings</Link>
-        <Link href="/admin/menu"><span className="ico" aria-hidden>🍛</span>Menu</Link>
-        <Link href="/admin/hours"><span className="ico" aria-hidden>🕒</span>Hours</Link>
-        <Link href="/admin/photos"><span className="ico" aria-hidden>📷</span>Photos</Link>
+        <Link href="/admin"><span className="ico"><Icon name="list" /></span>Bookings</Link>
+        <Link href="/admin/menu"><span className="ico"><Icon name="menu" /></span>Menu</Link>
+        <Link href="/admin/hours"><span className="ico"><Icon name="clock" /></span>Hours</Link>
+        <Link href="/admin/photos"><span className="ico"><Icon name="camera" /></span>Photos</Link>
       </nav>
       {children}
     </div>

@@ -4,6 +4,7 @@ import { createSupabaseAnonClient } from "@/lib/supabase/server";
 import { DAYS, MenuCategory, MenuItem, Photo, Restaurant } from "@/lib/types";
 import { prettyTime, todayName, todayStatus } from "@/lib/hours";
 import Menu from "@/components/Menu";
+import Icon from "@/components/Icon";
 import BookingForm from "@/components/BookingForm";
 
 export const dynamic = "force-dynamic";
@@ -74,7 +75,9 @@ export default async function RestaurantSite({ params }: { params: Promise<{ slu
           <div className="hero-eyebrow rise">
             {restaurant.area ? <span>{restaurant.area}</span> : null}
             {status.open !== null ? (
-              <span className={`pill ${status.open ? "open" : "closed"}`}>{status.label}</span>
+              <span className={`pill ${status.open ? "open" : "closed"}`}>
+                {status.open ? `Open now, until ${prettyTime(status.row?.close ?? "")}` : status.label}
+              </span>
             ) : null}
           </div>
           <h1 className="rise-2">{restaurant.name}</h1>
@@ -184,9 +187,9 @@ export default async function RestaurantSite({ params }: { params: Promise<{ slu
       </div>
 
       <nav className="dock" aria-label="Quick actions">
-        {restaurant.phone ? <a href={`tel:${restaurant.phone.replace(/\s/g, "")}`}><span aria-hidden>📞</span>Call</a> : <span />}
-        {waNumber ? <a href={`https://wa.me/${waNumber}?text=${waText}`} target="_blank" rel="noreferrer"><span aria-hidden>💬</span>WhatsApp</a> : <span />}
-        <a className="primary" href="#book"><span aria-hidden>🍽</span>Book a table</a>
+        {restaurant.phone ? <a href={`tel:${restaurant.phone.replace(/\s/g, "")}`}><Icon name="phone" />Call</a> : <span />}
+        {waNumber ? <a href={`https://wa.me/${waNumber}?text=${waText}`} target="_blank" rel="noreferrer"><Icon name="chat" />WhatsApp</a> : <span />}
+        <a className="primary" href="#book"><Icon name="table" />Book a table</a>
       </nav>
     </main>
   );
