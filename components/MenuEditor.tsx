@@ -36,6 +36,19 @@ export default function MenuEditor({ categories, items }: Props) {
     }
   }
 
+  async function remove(id: string) {
+    setBusy(id);
+    try {
+      await deleteItem(id);
+      router.refresh();
+      say("Removed");
+    } catch (e) {
+      say(e instanceof Error ? e.message : "Could not remove");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function scanMenu(file: File) {
     setBusy("ai");
     try {
@@ -117,7 +130,7 @@ export default function MenuEditor({ categories, items }: Props) {
           <h2>{cat.name}{cat.name_ml ? <span className="ml" style={{ fontWeight: 400 }}> · {cat.name_ml}</span> : null}</h2>
           <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
             {items.filter((i) => i.category_id === cat.id).map((item) => (
-              <ItemRow key={item.id} item={item} busy={busy === item.id} onSave={save} />
+              <ItemRow key={item.id} item={item} busy={busy === item.id} onSave={save} onRemove={remove} />
             ))}
           </div>
           <form
@@ -181,7 +194,7 @@ export default function MenuEditor({ categories, items }: Props) {
   );
 }
 
-function ItemRow({ item, busy, onSave }: { item: MenuItem; busy: boolean; onSave: (id: string, patch: Parameters<typeof updateItem>[0]) => Promise<void> }) {
+function ItemRow({ item, busy, onSave, onRemove }: { item: MenuItem; busy: boolean; onSave: (id: string, patch: Parameters<typeof updateItem>[0]) => Promise<void>; onRemove: (id: string) => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(item.name);
   const [nameMl, setNameMl] = useState(item.name_ml ?? "");
@@ -217,10 +230,7 @@ function ItemRow({ item, busy, onSave }: { item: MenuItem; busy: boolean; onSave
           className="mini danger"
           type="button"
           onClick={async () => {
-            if (confirm(`Remove ${item.name}?`)) {
-              await deleteItem(item.id);
-              router.refresh();
-            }
+            if (confirm(`Remove ${item.name}?`)) await onRemove(item.id);
           }}
         >
           Remove
