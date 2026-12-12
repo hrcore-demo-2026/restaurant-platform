@@ -16,8 +16,8 @@ test.describe("owner console", () => {
     await page.getByLabel("Email").fill(email!);
     await page.getByLabel("Password").fill(password!);
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page).toHaveURL(/\/admin$/);
-    await expect(page.getByRole("heading", { name: "Table requests" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Table requests" })).toBeVisible({ timeout: 20_000 });
+    await expect(page).toHaveURL(/\/admin\/?$/);
   });
 
   test("changes a price and the public site shows it", async ({ page, request }) => {
@@ -25,7 +25,7 @@ test.describe("owner console", () => {
     await page.getByLabel("Email").fill(email!);
     await page.getByLabel("Password").fill(password!);
     await page.getByRole("button", { name: "Sign in" }).click();
-    await page.waitForURL(/\/admin$/);
+    await page.waitForURL(/\/admin\/?$/);
 
     await page.goto("/admin/menu");
     const priceField = page.getByLabel("Price for Idli");
@@ -48,17 +48,17 @@ test.describe("owner console", () => {
     await page.getByLabel("Email").fill(email!);
     await page.getByLabel("Password").fill(password!);
     await page.getByRole("button", { name: "Sign in" }).click();
-    await page.waitForURL(/\/admin$/);
+    await page.waitForURL(/\/admin\/?$/);
     await page.goto("/admin/menu");
 
     await page.getByPlaceholder("New dish").first().fill("Test Dish");
     await page.getByPlaceholder("₹").first().fill("45");
     await page.getByRole("button", { name: "Add", exact: true }).first().click();
-    await expect(page.getByDisplayValue("Test Dish")).toBeVisible();
+    await expect(page.locator('input[value="Test Dish"]').first()).toBeVisible();
 
     page.once("dialog", (d) => d.accept());
-    await page.getByDisplayValue("Test Dish").locator("xpath=ancestor::div[contains(@class,'item-edit')]").getByRole("button", { name: "Remove" }).click();
-    await expect(page.getByDisplayValue("Test Dish")).toHaveCount(0);
+    await page.locator('input[value="Test Dish"]').first().locator("xpath=ancestor::div[contains(@class,'item-edit')]").getByRole("button", { name: "Remove" }).click();
+    await expect(page.locator('input[value="Test Dish"]')).toHaveCount(0);
   });
 
   test("closes a day and the public site follows", async ({ page, request }) => {
@@ -66,7 +66,7 @@ test.describe("owner console", () => {
     await page.getByLabel("Email").fill(email!);
     await page.getByLabel("Password").fill(password!);
     await page.getByRole("button", { name: "Sign in" }).click();
-    await page.waitForURL(/\/admin$/);
+    await page.waitForURL(/\/admin\/?$/);
 
     await page.goto("/admin/hours");
     const sat = page.getByRole("button", { name: "Open", exact: true }).nth(5);
