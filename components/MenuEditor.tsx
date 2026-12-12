@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { addCategory, addItem, deleteItem, importMenuItems, updateItem } from "@/app/admin/actions";
 import type { MenuCategory, MenuItem } from "@/lib/types";
 import { rupee } from "@/lib/types";
@@ -15,6 +16,7 @@ export default function MenuEditor({ categories, items }: Props) {
   const [aiCategory, setAiCategory] = useState(categories[0]?.id ?? "");
   const [newCat, setNewCat] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const router = useRouter();
 
   function say(msg: string) {
     setToast(msg);
@@ -25,6 +27,7 @@ export default function MenuEditor({ categories, items }: Props) {
     setBusy(id);
     try {
       await updateItem(patch);
+      router.refresh();
       say("Saved");
     } catch (e) {
       say(e instanceof Error ? e.message : "Could not save");
@@ -94,6 +97,7 @@ export default function MenuEditor({ categories, items }: Props) {
                   if (!aiCategory) return say("Add a section first");
                   setBusy("import");
                   await importMenuItems({ category_id: aiCategory, items: aiItems });
+                  router.refresh();
                   setAiItems(null);
                   setBusy(null);
                   say("Added to the menu");
@@ -132,6 +136,7 @@ export default function MenuEditor({ categories, items }: Props) {
                   price: data.get("price") ? Number(data.get("price")) : null,
                 });
                 form.reset();
+                router.refresh();
                 say("Dish added");
               } catch (err) {
                 say(err instanceof Error ? err.message : "Could not add");
@@ -212,7 +217,10 @@ function ItemRow({ item, busy, onSave }: { item: MenuItem; busy: boolean; onSave
           className="mini danger"
           type="button"
           onClick={async () => {
-            if (confirm(`Remove ${item.name}?`)) await deleteItem(item.id);
+            if (confirm(`Remove ${item.name}?`)) {
+              await deleteItem(item.id);
+              router.refresh();
+            }
           }}
         >
           Remove
