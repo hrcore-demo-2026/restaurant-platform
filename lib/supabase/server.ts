@@ -1,4 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
+
+// Shape of the cookies @supabase/ssr hands back for writing.
+type CookieToSet = { name: string; value: string; options?: Record<string, unknown> };
+
 import { cookies } from "next/headers";
 
 // Server-side client bound to the signed-in user's cookies (RLS applies).
@@ -12,7 +16,7 @@ export async function createSupabaseServerClient() {
         getAll() {
           return cookieStore.getAll();
         },
-        setAll(cookiesToSet) {
+        setAll(cookiesToSet: CookieToSet[]) {
           try {
             cookiesToSet.forEach(({ name, value, options }) =>
               cookieStore.set(name, value, options)
