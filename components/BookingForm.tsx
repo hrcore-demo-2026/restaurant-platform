@@ -1,0 +1,105 @@
+"use client";
+import { useState } from "react";
+
+type Props = { slug: string; restaurantName: string; phone: string | null; whatsapp: string | null };
+
+const TIMES = ["Breakfast", "Lunch", "Evening", "Dinner"];
+
+export default function BookingForm({ slug, restaurantName, phone, whatsapp }: Props) {
+  const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
+  const [error, setError] = useState("");
+  const [summary, setSummary] = useState("");
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    setState("sending");
+    setError("");
+    const payload = {
+      slug,
+      name: String(form.get("name") || "").trim(),
+      phone: String(form.get("phone") || "").trim(),
+      party_size: Number(form.get("party_size") || 2),
+      booking_date: String(form.get("booking_date") || ""),
+      booking_time: String(form.get("booking_time") || ""),
+      notes: String(form.get("notes") || "").trim(),
+    };
+    try {
+      const res = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.error || "Could not send the request");
+      setSummary(`${payload.party_size} on ${payload.booking_date}, ${payload.booking_time}`);
+      setState("done");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send the request");
+      setState("error");
+    }
+  }
+
+  if (state === "done") {
+    const wa = whatsapp || phone;
+    const text = `Hello ${restaurantName}, I just sent a table request for ${summary} through your website.`;
+    return (
+      <div className="success">
+        <div className="tick" aria-hidden>✓</div>
+        <h3>Request sent</h3>
+        <p className="hint">{restaurantName} has it. They will call you back to confirm.</p>
+        {wa ? (
+          <a className="btn wa block" href={`https://wa.me/${wa.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">
+            Also message them on WhatsApp
+          </a>
+        ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <div className="booking" id="book">
+      <h3>Ask for a table</h3>
+      <p className="hint">Goes straight to {restaurantName}. They call you back to confirm.</p>
+      <form onSubmit={onSubmit}>
+        <div className="field">
+          <label htmlFor="bk-name">Your name</label>
+          <input className="input" id="bk-name" name="name" required autoComplete="name" placeholder="Name" />
+        </div>
+        <div className="field">
+          <label htmlFor="bk-phone">Phone</label>
+          <input className="input" id="bk-phone" name="phone" required inputMode="tel" autoComplete="tel" placeholder="Mobile number" pattern="[0-9+\s-]{7,15}" />
+        </div>
+        <div className="row-2">
+          <div className="field">
+            <label htmlFor="bk-size">People</label>
+            <select className="input" id="bk-size" name="party_size" defaultValue="2">
+              {Array.from({ length: 20 }, (_, i) => i + 1).map((n) => (
+                <option key={n} value={n}>{n}</option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="bk-date">Day</label>
+            <input className="input" id="bk-date" name="booking_date" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} />
+          </div>
+        </div>
+        <div className="field">
+          <label htmlFor="bk-time">When</label>
+          <select className="input" id="bk-time" name="booking_time" defaultValue="Lunch">
+            {TIMES.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="bk-notes">Anything else (optional)</label>
+          <textarea className="input" id="bk-notes" name="notes" rows={2} placeholder="Birthday, high chair, hall..." />
+        </div>
+        {state === "error" ? <p className="error">{error}</p> : null}
+        <button className="btn block" type="submit" disabled={state === "sending"}>
+          {state === "sending" ? "Sending..." : "Send request"}
+        </button>
+        <p className="note">No payment. The restaurant confirms by phone.</p>
+      </form>
+    </div>
+  );
+}
