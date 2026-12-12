@@ -3,8 +3,9 @@
 name: keep alive
 
 on:
-  schedule:
-    - cron: "*/5 * * * *"
+  # schedule temporarily off: measuring the cold start with the keep-alive stopped
+  # schedule:
+  #   - cron: "*/5 * * * *"
   workflow_dispatch:
 
 jobs:
