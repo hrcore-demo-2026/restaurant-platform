@@ -89,7 +89,6 @@ export default async function RestaurantSite({ params }: { params: Promise<{ slu
             </a>
           </div>
         </div>
-        <span className="hero-scroll" aria-hidden>Scroll</span>
       </section>
 
       <div className="wrap">

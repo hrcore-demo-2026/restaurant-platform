@@ -30,7 +30,8 @@ test.describe("public restaurant site", () => {
   });
 
   test("booking form stores the request", async ({ page }) => {
-    await page.goto("/aaramam#book");
+    // writes go to the test tenant, never to the demo restaurant
+    await page.goto("/e2e-kitchen#book");
     await page.getByLabel("Your name").fill("Playwright Guest");
     await page.getByLabel("Phone").fill("9876543210");
     await page.getByLabel("People").selectOption("4");
@@ -47,7 +48,7 @@ test.describe("public restaurant site", () => {
 
   test("rejects a booking with a bad phone number", async ({ page }) => {
     const res = await page.request.post("/api/bookings", {
-      data: { slug: "aaramam", name: "Bad Phone", phone: "abc", party_size: 2, booking_date: "2026-12-20", booking_time: "Lunch" },
+      data: { slug: "e2e-kitchen", name: "E2E Bad Phone", phone: "abc", party_size: 2, booking_date: "2026-12-20", booking_time: "Lunch" },
     });
     expect(res.status()).toBe(400);
   });

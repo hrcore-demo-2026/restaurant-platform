@@ -51,14 +51,23 @@ test.describe("owner console", () => {
     await page.waitForURL(/\/admin\/?$/);
     await page.goto("/admin/menu");
 
-    await page.getByPlaceholder("New dish").first().fill("Test Dish");
+    // a name unique to this run, so a leftover from an earlier run can never mask the result
+    const dishName = `E2E Dish ${Date.now()}`;
+    await page.getByPlaceholder("New dish").first().fill(dishName);
     await page.getByPlaceholder("₹").first().fill("45");
     await page.getByRole("button", { name: "Add", exact: true }).first().click();
-    await expect(page.locator('input[value="Test Dish"]').first()).toBeVisible();
+    const dish = page.locator(`input[value="${dishName}"]`).first();
+    await expect(dish).toBeVisible();
 
     page.once("dialog", (d) => d.accept());
-    await page.locator('input[value="Test Dish"]').first().locator("xpath=ancestor::div[contains(@class,'item-edit')]").getByRole("button", { name: "Remove" }).click();
-    await expect(page.locator('input[value="Test Dish"]')).toHaveCount(0);
+    await dish.locator("xpath=ancestor::div[contains(@class,'item-edit')]").getByRole("button", { name: "Remove" }).click();
+    await expect(page.getByText("Removed").first()).toBeVisible({ timeout: 15_000 });
+
+    // prove it from the database, not from the UI: reload and look again
+    await page.reload();
+    await expect(page.locator(`input[value="${dishName}"]`)).toHaveCount(0);
+    const publicPage = await page.request.get("/aaramam");
+    expect(await publicPage.text()).not.toContain(dishName);
   });
 
   test("closes a day and the public site follows", async ({ page, request }) => {
