@@ -1,0 +1,21 @@
+# Free keep-alive: Render's free instance sleeps after ~15 minutes idle and then
+# takes up to 50 seconds to answer. A request every 10 minutes keeps it awake.
+name: keep alive
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Warm the demo
+        run: |
+          set -e
+          for path in / /aaramam /admin/login; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 90 "https://restaurant-platform-w9cm.onrender.com${path}")
+            echo "${path} -> ${code}"
+            test "$code" -lt 500
+          done
