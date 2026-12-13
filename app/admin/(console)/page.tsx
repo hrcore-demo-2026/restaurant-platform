@@ -26,7 +26,12 @@ export default async function AdminHome() {
 
   return (
     <main className="admin-main">
-      <BookingsLive restaurantId={restaurant.id} initial={(data ?? []) as Booking[]} whatsapp={restaurant.whatsapp} />
+      <BookingsLive
+        restaurantId={restaurant.id}
+        initial={(data ?? []) as Booking[]}
+        whatsapp={restaurant.whatsapp}
+        isDemo={restaurant.is_demo}
+      />
     </main>
   );
 }

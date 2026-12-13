@@ -11,6 +11,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <div className="admin">
+      {restaurant?.is_demo ? (
+        <div className="admin-demo-bar" role="note">
+          <strong>Sample console.</strong> {restaurant.name} is a demonstration page, not a real customer. Bookings shown
+          here came from the sample form and were never sent to the hotel.
+        </div>
+      ) : null}
       <header className="admin-top">
         <div>
           <h1>{restaurant?.name ?? "Owner console"}</h1>

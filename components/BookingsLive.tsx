@@ -22,7 +22,7 @@ function beep() {
   }
 }
 
-export default function BookingsLive({ restaurantId, initial, whatsapp }: { restaurantId: string; initial: Booking[]; whatsapp: string | null }) {
+export default function BookingsLive({ restaurantId, initial, whatsapp, isDemo = false }: { restaurantId: string; initial: Booking[]; whatsapp: string | null; isDemo?: boolean }) {
   const [rows, setRows] = useState<Booking[]>(initial);
   const [flash, setFlash] = useState<string | null>(null);
   const [perm, setPerm] = useState<NotificationPermission | "unsupported">("unsupported");
@@ -83,7 +83,11 @@ export default function BookingsLive({ restaurantId, initial, whatsapp }: { rest
 
       <div className="card">
         <h2>Table requests</h2>
-        <p className="sub">They arrive here the moment a guest sends one.</p>
+        <p className="sub">
+          {isDemo
+            ? "Demo only. These requests come from a sample page and were never sent to any hotel."
+            : "They arrive here the moment a guest sends one."}
+        </p>
         {rows.length === 0 ? <p className="sub" style={{ marginTop: 12 }}>Nothing yet.</p> : null}
         {rows.map((b) => {
           const digits = b.phone.replace(/[^0-9]/g, "");
@@ -92,7 +96,10 @@ export default function BookingsLive({ restaurantId, initial, whatsapp }: { rest
           return (
             <div className="booking-row" key={b.id}>
               <div className="head">
-                <span className="who">{b.name}</span>
+                <span className="who">
+                  {b.name}
+                  {isDemo ? <span className="demo-chip">Demo</span> : null}
+                </span>
                 <span className={`tag ${b.status}`}>{b.status}</span>
               </div>
               <div className="meta">{b.party_size} people · {prettyDate(b.booking_date)} · {b.booking_time}</div>

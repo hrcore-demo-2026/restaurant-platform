@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!data) return { title: "Not found" };
   const { restaurant } = data;
   return {
-    title: `${restaurant.name}${restaurant.area ? " · " + restaurant.area : ""}`,
+    title: `${restaurant.is_demo ? "Sample · " : ""}${restaurant.name}${restaurant.area ? " · " + restaurant.area : ""}`,
     description: restaurant.tagline ?? `${restaurant.name}, ${restaurant.area ?? ""}`,
     openGraph: {
       title: restaurant.name,
@@ -64,6 +64,15 @@ export default async function RestaurantSite({ params }: { params: Promise<{ slu
 
   return (
     <main className="site" style={{ ["--site-accent" as string]: restaurant.accent }}>
+      {restaurant.is_demo ? (
+        <div className="demo-bar" role="note">
+          <strong>Sample page.</strong>
+          <span>
+            This is an unofficial sample built for {restaurant.name}, not their website. Nothing booked here reaches the
+            hotel.
+          </span>
+        </div>
+      ) : null}
       <section className="hero">
         {restaurant.hero_url ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -169,7 +178,13 @@ export default async function RestaurantSite({ params }: { params: Promise<{ slu
 
         <section className="section" id="book">
           <div className="section-head"><div><div className="kicker">Bookings</div><h2>Ask for a table</h2></div></div>
-          <BookingForm slug={restaurant.slug} restaurantName={restaurant.name} phone={restaurant.phone} whatsapp={restaurant.whatsapp} />
+          <BookingForm
+            slug={restaurant.slug}
+            restaurantName={restaurant.name}
+            phone={restaurant.phone}
+            whatsapp={restaurant.whatsapp}
+            isDemo={restaurant.is_demo}
+          />
         </section>
 
         <footer className="site-footer">
@@ -178,8 +193,10 @@ export default async function RestaurantSite({ params }: { params: Promise<{ slu
           {restaurant.phone ? <> · {restaurant.phone}</> : null}
           {restaurant.is_demo ? (
             <p style={{ marginTop: 8 }}>
-              Sample page prepared for {restaurant.name}. Menu items, prices and hours shown here are examples until the
-              hotel sends its own; photos are placeholders.
+              <strong>Sample page.</strong> This is not {restaurant.name}&apos;s website and it is not run by the hotel. The
+              menu, prices and hours are examples prepared for a demonstration, and the photos are placeholders. A table
+              request sent from this page is stored only inside this demo and never reaches the hotel. To book a real
+              table, call {restaurant.phone ?? "the hotel"} directly.
             </p>
           ) : null}
         </footer>

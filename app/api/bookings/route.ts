@@ -39,7 +39,7 @@ export async function POST(request: Request) {
   const supabase = createSupabaseAnonClient();
   const { data: restaurant, error: findError } = await supabase
     .from("restaurants")
-    .select("id, name, phone, whatsapp")
+    .select("id, name, phone, whatsapp, is_demo")
     .eq("slug", slug)
     .eq("published", true)
     .maybeSingle();
@@ -63,6 +63,11 @@ export async function POST(request: Request) {
   if (error) {
     console.error("booking insert failed", error.message);
     return NextResponse.json({ error: "Could not save the request. Please call instead." }, { status: 500 });
+  }
+
+  // A sample page must never message a real hotel, so demo tenants never notify.
+  if (restaurant.is_demo) {
+    return NextResponse.json({ ok: true, id: bookingId, demo: true });
   }
 
   // Best effort, never blocks the guest.

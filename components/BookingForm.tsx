@@ -1,11 +1,11 @@
 "use client";
 import { useState } from "react";
 
-type Props = { slug: string; restaurantName: string; phone: string | null; whatsapp: string | null };
+type Props = { slug: string; restaurantName: string; phone: string | null; whatsapp: string | null; isDemo?: boolean };
 
 const TIMES = ["Breakfast", "Lunch", "Evening", "Dinner"];
 
-export default function BookingForm({ slug, restaurantName, phone, whatsapp }: Props) {
+export default function BookingForm({ slug, restaurantName, phone, whatsapp, isDemo = false }: Props) {
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [error, setError] = useState("");
   const [summary, setSummary] = useState("");
@@ -43,6 +43,22 @@ export default function BookingForm({ slug, restaurantName, phone, whatsapp }: P
   if (state === "done") {
     const wa = whatsapp || phone;
     const text = `Hello ${restaurantName}, I just sent a table request for ${summary} through your website.`;
+    if (isDemo) {
+      return (
+        <div className="success">
+          <div className="tick" aria-hidden>✓</div>
+          <h3>Saved in this demo</h3>
+          <p className="hint">
+            Nothing was sent to {restaurantName}. This is a sample page, so the request you just made ({summary}) exists
+            only inside this demo, on our server, and is shown in the demo console. To book a real table, call{" "}
+            {phone ?? "the hotel"}.
+          </p>
+          {phone ? (
+            <a className="btn block" href={`tel:${phone.replace(/\s/g, "")}`}>Call {phone}</a>
+          ) : null}
+        </div>
+      );
+    }
     return (
       <div className="success">
         <div className="tick" aria-hidden>✓</div>
@@ -59,8 +75,20 @@ export default function BookingForm({ slug, restaurantName, phone, whatsapp }: P
 
   return (
     <div className="booking" id="book">
-      <h3>Ask for a table</h3>
-      <p className="hint">Goes straight to {restaurantName}. They call you back to confirm.</p>
+      <h3>{isDemo ? "Sample booking form" : "Ask for a table"}</h3>
+      {isDemo ? (
+        <div className="demo-note">
+          <div>
+            <strong>This form does not reach {restaurantName}.</strong>
+          </div>
+          <div>
+            It is here to show what a booking looks like. What you type is stored only inside this demo and appears in the
+            demo console. No one at the hotel sees it. To book a real table, call {phone ?? "the hotel"}.
+          </div>
+        </div>
+      ) : (
+        <p className="hint">Goes straight to {restaurantName}. They call you back to confirm.</p>
+      )}
       <form onSubmit={onSubmit}>
         <div className="field">
           <label htmlFor="bk-name">Your name</label>
@@ -96,9 +124,11 @@ export default function BookingForm({ slug, restaurantName, phone, whatsapp }: P
         </div>
         {state === "error" ? <p className="error">{error}</p> : null}
         <button className="btn block" type="submit" disabled={state === "sending"}>
-          {state === "sending" ? "Sending..." : "Send request"}
+          {state === "sending" ? "Sending..." : isDemo ? "Try the demo booking" : "Send request"}
         </button>
-        <p className="note">No payment. The restaurant confirms by phone.</p>
+        <p className="note">
+          {isDemo ? "Demo only. Nothing is sent to the hotel." : "No payment. The restaurant confirms by phone."}
+        </p>
       </form>
     </div>
   );
