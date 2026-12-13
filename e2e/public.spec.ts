@@ -21,6 +21,13 @@ test.describe("public restaurant site", () => {
     await expect(page.getByRole("heading", { name: "What they cook" })).toBeVisible();
     await expect(page.getByText("Idli", { exact: true })).toBeVisible();
     await expect(page.getByText("₹20").first()).toBeVisible();
+
+    // the sample marker is the first thing on the page and cannot be missed
+    const bar = page.locator(".demo-bar");
+    await expect(bar).toBeVisible();
+    await expect(bar).toContainText("Sample page.");
+    await expect(bar).toContainText("not their website");
+    await expect(bar).toContainText("Nothing booked here reaches the hotel");
   });
 
   test("switches the menu to Malayalam", async ({ page }) => {
@@ -40,10 +47,10 @@ test.describe("public restaurant site", () => {
 
     const [response] = await Promise.all([
       page.waitForResponse((r) => r.url().endsWith("/api/bookings") && r.request().method() === "POST"),
-      page.getByRole("button", { name: "Send request" }).click(),
+      page.getByRole("button", { name: /Send request|Try the demo booking/ }).click(),
     ]);
     expect(response.status()).toBe(200);
-    await expect(page.getByRole("heading", { name: "Request sent" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Request sent|Saved in this demo/ })).toBeVisible();
   });
 
   test("rejects a booking with a bad phone number", async ({ page }) => {
