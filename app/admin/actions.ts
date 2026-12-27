@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { getOwnerContext } from "@/lib/admin";
-import type { DayHours } from "@/lib/types";
+import type { DayHours, Offer } from "@/lib/types";
 
 async function ctx() {
   const { restaurant, supabase, user } = await getOwnerContext();
@@ -96,6 +96,7 @@ export async function addCategory(name: string) {
 }
 
 export async function saveRestaurant(input: {
+  name?: string;
   tagline?: string;
   area?: string;
   address?: string;
@@ -105,6 +106,7 @@ export async function saveRestaurant(input: {
   hours?: DayHours[];
   accent?: string;
   hero_url?: string;
+  published?: boolean;
 }) {
   const { restaurant, supabase } = await ctx();
   const patch: Record<string, unknown> = {};
@@ -188,4 +190,22 @@ export async function importMenuItems(input: {
   if (error) throw new Error(error.message);
   paths(restaurant.slug);
   return { ok: true, added: rows.length };
+}
+
+export async function saveOffers(offers: Offer[]) {
+  const { restaurant, supabase } = await ctx();
+  const clean = offers
+    .filter((o) => o.title.trim())
+    .map((o) => ({
+      id: o.id || crypto.randomUUID(),
+      title: o.title.trim().slice(0, 80),
+      detail: o.detail?.trim().slice(0, 160) || null,
+      price: o.price?.trim().slice(0, 24) || null,
+      until: o.until?.trim() || null,
+      active: Boolean(o.active),
+    }));
+  const { error } = await supabase.from("restaurants").update({ offers: clean }).eq("id", restaurant.id);
+  if (error) throw new Error(error.message);
+  paths(restaurant.slug);
+  return { ok: true, offers: clean };
 }

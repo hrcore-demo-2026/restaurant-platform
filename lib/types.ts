@@ -15,6 +15,16 @@ export type Restaurant = {
   hours: DayHours[];
   published: boolean;
   is_demo: boolean;
+  offers: Offer[];
+};
+
+export type Offer = {
+  id: string;
+  title: string;
+  detail?: string | null;
+  price?: string | null;
+  until?: string | null;
+  active: boolean;
 };
 
 export type MenuItem = {
