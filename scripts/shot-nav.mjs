@@ -1,0 +1,10 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const p = await ctx.newPage();
+await p.goto('http://localhost:3000/aaramam', { waitUntil: 'networkidle', timeout: 60000 });
+await p.evaluate(() => window.scrollTo(0, 1500));
+await p.waitForTimeout(900);
+await p.screenshot({ path: '/downloads/v2-nav2.png' });
+await b.close();
+console.log('ok');
