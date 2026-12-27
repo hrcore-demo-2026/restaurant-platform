@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { saveRestaurant } from "@/app/admin/actions";
+import { saveRestaurant } from "@/lib/actions";
 import type { Restaurant } from "@/lib/types";
 
 const ACCENTS = ["#0e5c4a", "#8a2f1d", "#1f3d7a", "#5b2f6b", "#7a4a12", "#111111"];
@@ -30,12 +30,13 @@ export default function SettingsForm({ restaurant }: { restaurant: Restaurant })
     try {
       await saveRestaurant({
         name: form.name.trim(),
-        tagline: form.tagline.trim() || undefined,
-        area: form.area.trim() || undefined,
-        address: form.address.trim() || undefined,
-        phone: form.phone.trim() || undefined,
-        whatsapp: form.whatsapp.trim() || undefined,
-        map_url: form.map_url.trim() || undefined,
+        // Empty means "remove it": send an empty string so the field actually clears.
+        tagline: form.tagline.trim(),
+        area: form.area.trim(),
+        address: form.address.trim(),
+        phone: form.phone.trim(),
+        whatsapp: form.whatsapp.trim(),
+        map_url: form.map_url.trim(),
         accent: form.accent,
         published: form.published,
       });

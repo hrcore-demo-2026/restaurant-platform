@@ -1,13 +1,22 @@
+"use client";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { getOwnerContext } from "@/lib/admin";
 import AdminNav from "@/components/AdminNav";
+import { useOwner } from "@/lib/useOwner";
 
-export const dynamic = "force-dynamic";
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  const { loading, email, restaurant, logout } = useOwner();
 
-export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { user, restaurant } = await getOwnerContext();
-  if (!user) redirect("/admin/login");
+  if (loading) {
+    return (
+      <div className="admin">
+        <main className="admin-main">
+          <div className="card">
+            <p className="sub">Opening the console…</p>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="admin">
@@ -20,13 +29,18 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <header className="admin-top">
         <div>
           <h1>{restaurant?.name ?? "Owner console"}</h1>
-          <div className="who">{user.email}</div>
+          <div className="who">{email}</div>
         </div>
-        {restaurant ? (
-          <Link className="mini" href={`/${restaurant.slug}`} target="_blank">
-            View site
-          </Link>
-        ) : null}
+        <div className="row-actions" style={{ marginTop: 0 }}>
+          {restaurant ? (
+            <Link className="mini" href={`/${restaurant.slug}/`} target="_blank">
+              View site
+            </Link>
+          ) : null}
+          <button className="mini" type="button" onClick={logout}>
+            Sign out
+          </button>
+        </div>
       </header>
       <AdminNav />
       {children}

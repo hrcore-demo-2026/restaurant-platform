@@ -1,0 +1,12 @@
+import { chromium } from 'playwright';
+const b = await chromium.launch();
+const p = await b.newPage();
+const logs = [];
+p.on('console', (m) => logs.push(m.type() + ': ' + m.text().slice(0, 200)));
+p.on('pageerror', (e) => logs.push('pageerror: ' + e.message.slice(0, 300)));
+p.on('requestfailed', (r) => logs.push('reqfail: ' + r.url().slice(0, 120) + ' ' + (r.failure()?.errorText ?? '')));
+await p.goto('https://hrcore-demo-2026.github.io/restaurant-platform/aaramam/', { waitUntil: 'networkidle', timeout: 45000 });
+await p.waitForTimeout(3000);
+console.log('TEXT:', (await p.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 300));
+console.log('LOGS:', JSON.stringify(logs.slice(0, 8)));
+await b.close();

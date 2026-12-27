@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { saveOffers } from "@/app/admin/actions";
+import { saveOffers } from "@/lib/actions";
 import type { Offer } from "@/lib/types";
 
 function blank(): Offer {

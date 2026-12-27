@@ -1,49 +1,49 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { signIn } from "@/lib/db";
 
 export default function LoginPage() {
   const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const form = new FormData(e.currentTarget);
     setBusy(true);
     setError("");
-    const supabase = createSupabaseBrowserClient();
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email: String(form.get("email") || "").trim(),
-      password: String(form.get("password") || ""),
-    });
-    if (signInError) {
-      setError(signInError.message === "Invalid login credentials" ? "That email and password do not match." : signInError.message);
+    try {
+      await signIn(email.trim(), password);
+      router.replace("/admin/");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not sign in");
       setBusy(false);
-      return;
     }
-    router.replace("/admin");
-    router.refresh();
   }
 
   return (
     <main className="login-shell">
       <div className="login-card">
-        <div className="hero-eyebrow" style={{ color: "var(--ink-faint)" }}>Owner console</div>
+        <div className="kicker" style={{ fontSize: 12, letterSpacing: ".18em", textTransform: "uppercase", color: "var(--ink-faint)" }}>
+          Owner console
+        </div>
         <h1>Sign in</h1>
         <p>Change the menu, the hours and the photos. Read the bookings.</p>
-        <form onSubmit={onSubmit}>
+        <form onSubmit={submit}>
           <div className="field">
             <label htmlFor="email">Email</label>
-            <input className="input" id="email" name="email" type="email" autoComplete="username" required />
+            <input id="email" className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </div>
           <div className="field">
             <label htmlFor="password">Password</label>
-            <input className="input" id="password" name="password" type="password" autoComplete="current-password" required />
+            <input id="password" className="input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           </div>
           {error ? <p className="error">{error}</p> : null}
-          <button className="btn block" type="submit" disabled={busy}>{busy ? "Signing in..." : "Sign in"}</button>
+          <button className="btn block" type="submit" disabled={busy}>
+            {busy ? "Signing in…" : "Sign in"}
+          </button>
         </form>
       </div>
     </main>

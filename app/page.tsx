@@ -1,20 +1,21 @@
+"use client";
 import Link from "next/link";
-import { createSupabaseAnonClient } from "@/lib/supabase/server";
+import { useEffect, useState } from "react";
+import { listRestaurants } from "@/lib/db";
 import Reveal from "@/components/Reveal";
 
-export const dynamic = "force-dynamic";
+type Row = { slug: string; name: string; area: string | null; is_demo: boolean };
 
-export default async function Landing() {
-  const supabase = createSupabaseAnonClient();
-  const { data } = await supabase
-    .from("restaurants")
-    .select("slug, name, area, hero_url, is_demo")
-    .eq("published", true)
-    .order("created_at")
-    .limit(6);
+export default function Landing() {
+  const [demos, setDemos] = useState<Row[] | null>(null);
 
-  const demos = data ?? [];
-  const first = demos[0];
+  useEffect(() => {
+    listRestaurants()
+      .then((rows) => setDemos(rows))
+      .catch(() => setDemos([]));
+  }, []);
+
+  const first = demos?.[0];
 
   return (
     <main className="landing">
@@ -32,11 +33,11 @@ export default async function Landing() {
           </p>
           <div className="actions">
             {first ? (
-              <Link className="btn" href={`/${first.slug}`}>
+              <Link className="btn" href={`/${first.slug}/`}>
                 Open the {first.name} site
               </Link>
             ) : null}
-            <Link className="btn ghost" href="/admin">
+            <Link className="btn ghost" href="/admin/">
               Owner console
             </Link>
           </div>
@@ -57,13 +58,13 @@ export default async function Landing() {
           </div>
         </Reveal>
 
-        {demos.length > 0 ? (
+        {demos && demos.length > 0 ? (
           <Reveal className="landing-demos" delay={200}>
             <div className="kicker">Live sites</div>
             <ul>
               {demos.map((d) => (
                 <li key={d.slug}>
-                  <Link href={`/${d.slug}`}>
+                  <Link href={`/${d.slug}/`}>
                     <span className="demo-name">{d.name}</span>
                     <span className="demo-area">{d.area ?? "Kerala"}</span>
                     <span className="demo-go">Open</span>

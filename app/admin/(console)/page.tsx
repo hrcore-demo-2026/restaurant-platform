@@ -1,8 +1,9 @@
+"use client";
 import Link from "next/link";
-import { getOwnerContext } from "@/lib/admin";
+import { useEffect, useState } from "react";
+import { listBookings } from "@/lib/db";
+import { useOwner } from "@/lib/useOwner";
 import { prettyDate, type Booking } from "@/lib/types";
-
-export const dynamic = "force-dynamic";
 
 function istParts() {
   const now = new Date();
@@ -24,8 +25,22 @@ function istParts() {
   };
 }
 
-export default async function AdminHome() {
-  const { restaurant, supabase } = await getOwnerContext();
+export default function AdminHome() {
+  const { loading, restaurant } = useOwner();
+  const [bookings, setBookings] = useState<Booking[] | null>(null);
+
+  useEffect(() => {
+    if (!restaurant) return;
+    let alive = true;
+    listBookings(restaurant.id)
+      .then((rows) => alive && setBookings(rows))
+      .catch(() => alive && setBookings([]));
+    return () => {
+      alive = false;
+    };
+  }, [restaurant]);
+
+  if (loading) return <main className="admin-main"><div className="card"><p className="sub">Loading…</p></div></main>;
   if (!restaurant) {
     return (
       <main className="admin-main">
@@ -37,26 +52,15 @@ export default async function AdminHome() {
     );
   }
 
-  const [{ data: bookingsRaw }, { count: itemCount }, { count: photoCount }] = await Promise.all([
-    supabase
-      .from("bookings")
-      .select("*")
-      .eq("restaurant_id", restaurant.id)
-      .order("created_at", { ascending: false })
-      .limit(200),
-    supabase.from("menu_items").select("id", { count: "exact", head: true }).eq("restaurant_id", restaurant.id),
-    supabase.from("photos").select("id", { count: "exact", head: true }).eq("restaurant_id", restaurant.id),
-  ]);
-
-  const bookings = (bookingsRaw ?? []) as Booking[];
+  const rows = bookings ?? [];
   const { today, pretty, greeting } = istParts();
   const weekEnd = new Date(`${today}T12:00:00`);
   weekEnd.setDate(weekEnd.getDate() + 7);
   const weekIso = weekEnd.toISOString().slice(0, 10);
 
-  const fresh = bookings.filter((b) => b.status === "new");
-  const todays = bookings.filter((b) => b.booking_date === today && b.status !== "cancelled");
-  const week = bookings.filter((b) => b.booking_date >= today && b.booking_date <= weekIso && b.status !== "cancelled");
+  const fresh = rows.filter((b) => b.status === "new");
+  const todays = rows.filter((b) => b.booking_date === today && b.status !== "cancelled");
+  const week = rows.filter((b) => b.booking_date >= today && b.booking_date <= weekIso && b.status !== "cancelled");
   const guests = week.reduce((sum, b) => sum + b.party_size, 0);
   const offers = Array.isArray(restaurant.offers) ? restaurant.offers.filter((o) => o.active) : [];
 
@@ -67,26 +71,26 @@ export default async function AdminHome() {
           <div className="kicker">{pretty}</div>
           <h2 className="dash-title">{greeting}</h2>
         </div>
-        <Link className="mini solid" href={`/${restaurant.slug}`} target="_blank">
+        <Link className="mini solid" href={`/${restaurant.slug}/`} target="_blank">
           View public site
         </Link>
       </div>
 
       <div className="stat-grid">
-        <Link className="stat stat-link" href="/admin/bookings">
-          <b>{fresh.length}</b>
+        <Link className="stat stat-link" href="/admin/bookings/">
+          <b>{bookings === null ? "…" : fresh.length}</b>
           <span>New requests</span>
         </Link>
         <div className="stat">
-          <b>{todays.length}</b>
+          <b>{bookings === null ? "…" : todays.length}</b>
           <span>Tables today</span>
         </div>
         <div className="stat">
-          <b>{week.length}</b>
+          <b>{bookings === null ? "…" : week.length}</b>
           <span>Next 7 days</span>
         </div>
         <div className="stat">
-          <b>{guests}</b>
+          <b>{bookings === null ? "…" : guests}</b>
           <span>Guests booked</span>
         </div>
       </div>
@@ -94,15 +98,17 @@ export default async function AdminHome() {
       <section className="card">
         <div className="card-head">
           <h2>Latest requests</h2>
-          <Link className="mini" href="/admin/bookings">
+          <Link className="mini" href="/admin/bookings/">
             Open bookings
           </Link>
         </div>
-        {bookings.length === 0 ? (
+        {bookings === null ? (
+          <p className="sub">Loading…</p>
+        ) : rows.length === 0 ? (
           <p className="sub">No requests yet. When a guest sends one from the website it lands here.</p>
         ) : (
           <ul className="mini-list">
-            {bookings.slice(0, 4).map((b) => (
+            {rows.slice(0, 4).map((b) => (
               <li key={b.id}>
                 <div>
                   <strong>{b.name}</strong>
@@ -122,23 +128,23 @@ export default async function AdminHome() {
           <h2>Manage the site</h2>
         </div>
         <div className="quick-grid">
-          <Link href="/admin/menu" className="quick">
+          <Link href="/admin/menu/" className="quick">
             <strong>Menu</strong>
-            <span>{itemCount ?? 0} dishes</span>
+            <span>Dishes and prices</span>
           </Link>
-          <Link href="/admin/hours" className="quick">
+          <Link href="/admin/hours/" className="quick">
             <strong>Hours</strong>
             <span>Open and closed days</span>
           </Link>
-          <Link href="/admin/photos" className="quick">
+          <Link href="/admin/photos/" className="quick">
             <strong>Photos</strong>
-            <span>{photoCount ?? 0} photos</span>
+            <span>Upload and remove</span>
           </Link>
-          <Link href="/admin/offers" className="quick">
+          <Link href="/admin/offers/" className="quick">
             <strong>Offers</strong>
             <span>{offers.length > 0 ? `${offers.length} live` : "Nothing live"}</span>
           </Link>
-          <Link href="/admin/settings" className="quick">
+          <Link href="/admin/settings/" className="quick">
             <strong>Settings</strong>
             <span>Name, phone, colours</span>
           </Link>
@@ -155,7 +161,7 @@ export default async function AdminHome() {
               <strong>Phone on the site</strong>
               <span className="sub">{restaurant.phone ?? "not set yet"}</span>
             </div>
-            <Link className="mini" href="/admin/settings">
+            <Link className="mini" href="/admin/settings/">
               Change
             </Link>
           </li>
@@ -164,8 +170,17 @@ export default async function AdminHome() {
               <strong>Site status</strong>
               <span className="sub">{restaurant.published ? "Published and reachable" : "Hidden from the public"}</span>
             </div>
-            <Link className="mini" href="/admin/settings">
+            <Link className="mini" href="/admin/settings/">
               Change
+            </Link>
+          </li>
+          <li>
+            <div>
+              <strong>Offers live</strong>
+              <span className="sub">{offers.length > 0 ? offers.map((o) => o.title).join(", ") : "None right now"}</span>
+            </div>
+            <Link className="mini" href="/admin/offers/">
+              Edit
             </Link>
           </li>
         </ul>

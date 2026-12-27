@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import { setBookingStatus } from "@/app/admin/actions";
+import { setBookingStatus } from "@/lib/actions";
 import { prettyDate, type Booking } from "@/lib/types";
 
 function beep() {

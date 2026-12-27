@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { saveRestaurant } from "@/app/admin/actions";
+import { saveRestaurant } from "@/lib/actions";
 import { DAYS, type DayHours, type Restaurant } from "@/lib/types";
 
 export default function HoursEditor({ restaurant }: { restaurant: Restaurant }) {

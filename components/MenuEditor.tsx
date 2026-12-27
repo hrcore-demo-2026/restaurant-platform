@@ -1,22 +1,15 @@
 "use client";
-import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import { addCategory, addItem, deleteItem, importMenuItems, updateItem } from "@/app/admin/actions";
+import { useState } from "react";
+import { addCategory, addItem, deleteItem, updateItem } from "@/lib/actions";
 import type { MenuCategory, MenuItem } from "@/lib/types";
 import { rupee } from "@/lib/types";
 
 type Props = { categories: MenuCategory[]; items: MenuItem[] };
 
-type AiItem = { name: string; name_ml?: string; price?: number | null; description_en?: string; description_ml?: string };
-
 export default function MenuEditor({ categories, items }: Props) {
   const [busy, setBusy] = useState<string | null>(null);
   const [toast, setToast] = useState("");
-  const [aiItems, setAiItems] = useState<AiItem[] | null>(null);
-  const [aiCategory, setAiCategory] = useState(categories[0]?.id ?? "");
   const [newCat, setNewCat] = useState("");
-  const fileRef = useRef<HTMLInputElement>(null);
-  const router = useRouter();
 
   function say(msg: string) {
     setToast(msg);
@@ -27,7 +20,7 @@ export default function MenuEditor({ categories, items }: Props) {
     setBusy(id);
     try {
       await updateItem(patch);
-      router.refresh();
+      window.location.reload();
       say("Saved");
     } catch (e) {
       say(e instanceof Error ? e.message : "Could not save");
@@ -40,7 +33,7 @@ export default function MenuEditor({ categories, items }: Props) {
     setBusy(id);
     try {
       await deleteItem(id);
-      router.refresh();
+      window.location.reload();
       say("Removed");
     } catch (e) {
       say(e instanceof Error ? e.message : "Could not remove");
@@ -49,81 +42,9 @@ export default function MenuEditor({ categories, items }: Props) {
     }
   }
 
-  async function scanMenu(file: File) {
-    setBusy("ai");
-    try {
-      const body = new FormData();
-      body.append("photo", file);
-      const res = await fetch("/api/ai/menu", { method: "POST", body });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json?.error || "Could not read that photo");
-      setAiItems(json.items);
-      say(`${json.items.length} dishes read from the photo`);
-    } catch (e) {
-      say(e instanceof Error ? e.message : "Could not read that photo");
-    } finally {
-      setBusy(null);
-      if (fileRef.current) fileRef.current.value = "";
-    }
-  }
-
   return (
     <div style={{ display: "grid", gap: 16 }}>
       {toast ? <div className="toast">{toast}</div> : null}
-
-      <div className="card">
-        <h2>Read a menu from a photo</h2>
-        <p className="sub">Photograph the printed menu. The dishes, prices and a Malayalam name come back for you to check.</p>
-        <div className="row-actions" style={{ marginTop: 12 }}>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            id="menu-photo"
-            style={{ display: "none" }}
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) scanMenu(f);
-            }}
-          />
-          <button className="mini solid" type="button" onClick={() => fileRef.current?.click()} disabled={busy === "ai"}>
-            {busy === "ai" ? "Reading the photo..." : "Take or choose a photo"}
-          </button>
-        </div>
-        {aiItems ? (
-          <div style={{ marginTop: 14, display: "grid", gap: 8 }}>
-            {aiItems.map((i, idx) => (
-              <div key={idx} style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 14 }}>
-                <span>{i.name}{i.name_ml ? <span className="ml"> · {i.name_ml}</span> : null}</span>
-                <span>{rupee(i.price)}</span>
-              </div>
-            ))}
-            <div className="row-actions">
-              <select className="input" style={{ maxWidth: 220 }} value={aiCategory} onChange={(e) => setAiCategory(e.target.value)}>
-                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-              <button
-                className="mini solid"
-                type="button"
-                onClick={async () => {
-                  if (!aiCategory) return say("Add a section first");
-                  setBusy("import");
-                  await importMenuItems({ category_id: aiCategory, items: aiItems });
-                  router.refresh();
-                  setAiItems(null);
-                  setBusy(null);
-                  say("Added to the menu");
-                }}
-                disabled={busy === "import"}
-              >
-                Add these dishes
-              </button>
-              <button className="mini" type="button" onClick={() => setAiItems(null)}>Discard</button>
-            </div>
-          </div>
-        ) : null}
-      </div>
 
       {categories.map((cat) => (
         <div className="card" key={cat.id}>
@@ -149,7 +70,7 @@ export default function MenuEditor({ categories, items }: Props) {
                   price: data.get("price") ? Number(data.get("price")) : null,
                 });
                 form.reset();
-                router.refresh();
+                window.location.reload();
                 say("Dish added");
               } catch (err) {
                 say(err instanceof Error ? err.message : "Could not add");

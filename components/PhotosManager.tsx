@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
-import { addPhoto, deletePhoto, saveRestaurant } from "@/app/admin/actions";
+import { addPhoto, deletePhoto, saveRestaurant } from "@/lib/actions";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { Photo, Restaurant } from "@/lib/types";
 

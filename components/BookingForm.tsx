@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { createBooking } from "@/lib/db";
 
 type Props = { slug: string; restaurantName: string; phone: string | null; whatsapp: string | null; isDemo?: boolean };
 
@@ -25,13 +26,16 @@ export default function BookingForm({ slug, restaurantName, phone, whatsapp, isD
       notes: String(form.get("notes") || "").trim(),
     };
     try {
-      const res = await fetch("/api/bookings", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(payload),
+      if (!/^[0-9+\s-]{7,15}$/.test(payload.phone)) throw new Error("That phone number does not look right");
+      if (!payload.name) throw new Error("Tell us your name");
+      await createBooking(slug, {
+        name: payload.name,
+        phone: payload.phone,
+        party_size: payload.party_size,
+        booking_date: payload.booking_date,
+        booking_time: payload.booking_time,
+        notes: payload.notes,
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json?.error || "Could not send the request");
       setSummary(`${payload.party_size} on ${payload.booking_date}, ${payload.booking_time}`);
       setState("done");
     } catch (err) {

@@ -412,3 +412,9 @@ p { margin: 0; }
 @media (min-width: 760px) {
   .landing-features { grid-template-columns: repeat(3, 1fr); }
 }
+
+/* ---------- loading skeleton for the client-rendered site ---------- */
+.site-skeleton { min-height: 100svh; }
+.sk-hero { height: 74svh; background: linear-gradient(160deg, #1d3b33, #0b1c18); opacity: .92; animation: fade .3s ease both; }
+.sk-line { height: 18px; border-radius: 8px; background: var(--paper-2); margin-top: 26px; width: 70%; animation: pulseDot 1.6s infinite; }
+.sk-line.short { width: 42%; }

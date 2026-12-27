@@ -1,37 +1,32 @@
-import { getOwnerContext } from "@/lib/admin";
+"use client";
+import { useEffect, useState } from "react";
 import BookingsLive from "@/components/BookingsLive";
+import { listBookings } from "@/lib/db";
+import { useOwner } from "@/lib/useOwner";
 import type { Booking } from "@/lib/types";
 
-export const dynamic = "force-dynamic";
+export default function BookingsPage() {
+  const { loading, restaurant } = useOwner();
+  const [rows, setRows] = useState<Booking[] | null>(null);
 
-export default async function BookingsPage() {
-  const { restaurant, supabase } = await getOwnerContext();
-  if (!restaurant) {
-    return (
-      <main className="admin-main">
-        <div className="card">
-          <h2>No restaurant linked</h2>
-          <p className="sub">This account is not attached to a restaurant yet.</p>
-        </div>
-      </main>
-    );
-  }
+  useEffect(() => {
+    if (!restaurant) return;
+    let alive = true;
+    listBookings(restaurant.id)
+      .then((b) => alive && setRows(b))
+      .catch(() => alive && setRows([]));
+    return () => {
+      alive = false;
+    };
+  }, [restaurant]);
 
-  const { data } = await supabase
-    .from("bookings")
-    .select("*")
-    .eq("restaurant_id", restaurant.id)
-    .order("created_at", { ascending: false })
-    .limit(80);
+  if (loading) return <main className="admin-main"><div className="card"><p className="sub">Loading…</p></div></main>;
+  if (!restaurant) return <main className="admin-main"><div className="card">No restaurant linked.</div></main>;
+  if (rows === null) return <main className="admin-main"><div className="card"><p className="sub">Loading bookings…</p></div></main>;
 
   return (
     <main className="admin-main">
-      <BookingsLive
-        restaurantId={restaurant.id}
-        initial={(data ?? []) as Booking[]}
-        whatsapp={restaurant.whatsapp}
-        isDemo={restaurant.is_demo}
-      />
+      <BookingsLive restaurantId={restaurant.id} initial={rows} whatsapp={restaurant.whatsapp} isDemo={restaurant.is_demo} />
     </main>
   );
 }
